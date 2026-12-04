@@ -182,5 +182,9 @@ QUIRKS = {
         "com.sec.mhs.smarttethering",
         "com.sec.unifiedwfc",
         "com.wssyncmldm",
+        # 2026-12-04 実測: apply 直後に working_set から書き戻される(A層)
+        "com.google.android.documentsui",
+        "com.google.android.apps.maps",
+        "com.google.android.keep",
     ],
 }
