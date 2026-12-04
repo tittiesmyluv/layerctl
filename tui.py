@@ -240,7 +240,10 @@ def plan_lines(recs, st, installed=None):
         elif L == "B2":
             if p in ops:
                 out.append("cmd appops set %s RUN_ANY_IN_BACKGROUND allow" % p)
-            if bkt.get(p) != "30":
+            # 書き戻される個体は bucket を主張しない。no_bucket_hold は層を問わず効く
+            if p in _quirks_list("no_bucket_hold"):
+                pass
+            elif bkt.get(p) != "30":
                 out.append("am set-standby-bucket %s frequent" % p)
         elif L == "A":
             if p in ops:

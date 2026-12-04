@@ -545,6 +545,23 @@ class NoBucketHold(unittest.TestCase):
         out = tui.plan_lines([["A", "com.a", "x", 1, ""]], st)
         self.assertIn("am set-standby-bucket com.a working_set", out)
 
+    def test_b2_skips_bucket_when_no_hold(self):
+        # B2 も frequent 再主張を繰り返すと無限ループになる。bucket だけ諦める
+        class Fake:
+            QUIRKS = {"no_bucket_hold": ["com.a"]}
+        tui.PROFILE = Fake()
+        st = (set(), set(), {"com.a": "40"}, set())
+        out = tui.plan_lines([["B2", "com.a", "x", 1, ""]], st)
+        self.assertNotIn("am set-standby-bucket com.a frequent", out)
+
+    def test_b2_keeps_bucket_when_not_listed(self):
+        class Fake:
+            QUIRKS = {"no_bucket_hold": ["com.b"]}
+        tui.PROFILE = Fake()
+        st = (set(), set(), {"com.a": "40"}, set())
+        out = tui.plan_lines([["B2", "com.a", "x", 1, ""]], st)
+        self.assertIn("am set-standby-bucket com.a frequent", out)
+
     def test_infer_still_says_b1_via_appops(self):
         # bucket を主張しなくても、appops ignore があるので infer は B1 のまま
         self.assertEqual(tui.infer(["com.a"], set(), set(), {},
