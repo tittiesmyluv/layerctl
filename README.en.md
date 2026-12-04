@@ -130,9 +130,10 @@ layerctl plan        # extract differential commands without running them
 layerctl apply       # apply the difference; layer stage / kill-all stage measured apart
 layerctl verify      # read-back verification of what was applied
 layerctl reapply     # restate everything (post-OTA recovery)
+layerctl             # TUI (no subcommand)
 ~~~
 
-Live dashboard: `layerctl-stat`. The TUI lives in the source checkout (`./layers`) below.
+Live dashboard: `layerctl-stat`.
 
 ### From source (developers)
 

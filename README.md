@@ -143,9 +143,10 @@ layerctl apply       # 差分を適用。層コマンドのみ / kill-all 後の
 layerctl verify      # 適用結果を read-back 検証。永続の失敗と揮発の書き戻しを分ける
 layerctl reapply     # 全件を再主張（OTA 後の復旧用）
 layerctl import f    # 外部の debloat リストを取り込む（UAD JSON / TSV / プレーン）
+layerctl             # TUI（引数なしで起動）
 ~~~
 
-ライブダッシュボードは `layerctl-stat`。TUI は下の「ソースから」のチェックアウトで `./layers`。
+ライブダッシュボードは `layerctl-stat`。
 
 ### ソースから（開発者向け）
 
