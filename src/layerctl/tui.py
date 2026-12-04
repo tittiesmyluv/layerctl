@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """venice/layers - A/B/C/D layer switchboard (non-root, rish backend)"""
+import argparse
 import collections
 import contextlib
 import curses
@@ -692,54 +693,81 @@ def diff_view(ch, show_all=False, residual_only=False, waived=frozenset()):
     return list(ch)
 
 
-def main():
-    if "--help" in sys.argv or "-h" in sys.argv:
-        print(
-            "usage: tui.py [--profile|--snapshot|--seed|--diff|--plan|--apply|--reapply"
-            "|--verify] [--all] [--no-kill] [--json] [--repeat N] [--state DIR]"
-            " | import <file> [--as LAYER] [--dry]"
-        )
-        return
-    state_flag = None
-    if "--state" in sys.argv:
-        i = sys.argv.index("--state")
-        if i + 1 >= len(sys.argv):
-            print("--state needs a directory"); return
-        state_flag = sys.argv[i + 1]
-    _setup(state_flag)
-    if "--import" in sys.argv:
+def _build_parser():
+    """St1b: subparsers 化。--state は親 (common) 定義を main と全サブに
+    parents= で渡す (argparse はグローバルオプションをサブコマンド後に
+    取れないため)。後勝ちで解決される。--json は現行の到達範囲を保存する
+    (JSON 生成は plan 共有ブロック内の1箇所のみ。plan/apply/reapply の
+    3cmd が今日も同じ出力を作る)。現行 usage 文言 (tui.py 表記) は St1c
+    まで据え置き — plan 出力のバイト一致を優先。
+    """
+    common = argparse.ArgumentParser(add_help=False)
+    # default は SUPPRESS: 子パーサの default=None がサブコマンド前に
+    # 指定した --state を上書きしてしまう (py3.14 argparse) のを防ぐ。
+    # 未指定時は getattr 側で None に落とし、後勝ちはそのまま効く。
+    common.add_argument("--state", metavar="DIR", default=argparse.SUPPRESS)
+    ap = argparse.ArgumentParser(prog="layerctl", parents=[common])
+    sub = ap.add_subparsers(dest="cmd")
+
+    for name in ("snapshot", "seed", "verify", "profile"):
+        sub.add_parser(name, parents=[common])
+
+    p = sub.add_parser("diff", parents=[common])
+    p.add_argument("--all", action="store_true")
+    p.add_argument("--residual", action="store_true")
+
+    for name in ("plan", "apply", "reapply"):
+        p = sub.add_parser(name, parents=[common])
+        # --json / --no-kill / --repeat は 3cmd 共通で登録する。旧実装は
+        # `in sys.argv` の全体照合だったため plan --repeat 3 のような
+        # 組み合わせも受理・無視されており、受理面を保存する
+        # (--json は plan JSON 生成ブロックで消費。旧 apply --json は
+        # 「JSON 表示 → 実 apply」だったのをそのまま保存する)
+        p.add_argument("--json", action="store_true")
+        p.add_argument("--no-kill", action="store_true")
+        p.add_argument("--repeat", type=int, default=None)
+
+    p = sub.add_parser("import", parents=[common])
+    p.add_argument("file")
+    p.add_argument("--as", dest="as_layer", type=str.upper, default=None)
+    p.add_argument("--dry", action="store_true")
+    return ap
+
+
+def main(argv=None):
+    ap = _build_parser()
+    try:
+        args = ap.parse_args(sys.argv[1:] if argv is None else list(argv))
+    except SystemExit as e:
+        # --help/-h: 従来どおり出力して None を返す (終了コードでは無い)。
+        # 未知サブコマンド等のエラーは非ゼロのまま伝播させる。
+        if e.code:
+            raise
+        return None
+    _setup(getattr(args, "state", None))
+    if args.cmd == "import":
+        path = args.file
+        if args.as_layer is not None and args.as_layer not in LAYERS:
+            print("unknown layer: " + args.as_layer); return
         try:
-            path = sys.argv[sys.argv.index("--import") + 1]
-        except IndexError:
-            print("usage: layers import <file> [--as LAYER] [--dry]")
-            return
-        as_layer = None
-        if "--as" in sys.argv:
-            try:
-                as_layer = sys.argv[sys.argv.index("--as") + 1].upper()
-            except IndexError:
-                print("--as needs a layer"); return
-            if as_layer not in LAYERS:
-                print("unknown layer: " + as_layer); return
-        try:
-            new = import_recs(path, as_layer)
+            new = import_recs(path, args.as_layer)
         except (OSError, ValueError) as e:
             print("cannot read: %s" % e); return
         if not new:
             print("no packages parsed from " + path); return
         old = load() or []
         merged = merge_recs(old, new)
-        print("imported %d entries from %s (as=%s)" % (len(new), path, as_layer or "verdict"))
+        print("imported %d entries from %s (as=%s)" % (len(new), path, args.as_layer or "verdict"))
         for k, v in collections.Counter(r[0] for r in new).most_common():
             print("  %-3s %d" % (k, v))
         print("will: %d -> %d records" % (len(old), len(merged)))
-        if "--dry" in sys.argv:
+        if args.dry:
             return
         save(merged)
         print("saved -> " + TSV)
         return
 
-    if "--profile" in sys.argv:
+    if args.cmd == "profile":
         from .profiles import names
         print("active profile : %s" % PROFILE.NAME)
         print("desc           : %s" % PROFILE.DESC)
@@ -749,10 +777,10 @@ def main():
         for k, v in sorted(PROFILE.QUIRKS.items()):
             print("  %-28s %s" % (k, v))
         return
-    if "--snapshot" in sys.argv or "--seed" in sys.argv:
+    if args.cmd in ("snapshot", "seed"):
         pkgs, dis, wht, bkt, ops, rsn = probe()
         recs = infer(pkgs, dis, wht, bkt, ops, rsn)
-        if "--seed" in sys.argv:
+        if args.cmd == "seed":
             save(recs, TSV)
             print("seed -> " + TSV)
             return
@@ -768,7 +796,7 @@ def main():
         for L in LAYERS:
             print("  %-3s %-12s %4d" % (L, TITLE[L], n[L]))
         return
-    if "--diff" in sys.argv:
+    if args.cmd == "diff":
         recs = load()
         if recs is None:
             print("no " + TSV); return
@@ -779,17 +807,17 @@ def main():
               for p in sorted(set(will) | set(now)) if will.get(p) != now.get(p)]
         gone_n, extra_n, waived_n, resid_n = diff_counts(ch, diff_waived())
         shown = diff_view(ch,
-                          show_all="--all" in sys.argv,
-                          residual_only="--residual" in sys.argv,
+                          show_all=args.all,
+                          residual_only=args.residual,
                           waived=diff_waived())
         print("diff: %d (未インストール %d / 意志不在 %d / 諦め済み %d / 実残差 %d)"
               % (len(ch), gone_n, extra_n, waived_n, resid_n))
-        if gone_n and "--residual" not in sys.argv:
+        if gone_n and not args.residual:
             print("  未インストール（意志にのみ存在、--all で表示）: %d" % gone_n)
         for p, a, b in shown:
             print("  %-3s -> %-3s  %s" % (a, b, p))
         return
-    if "--plan" in sys.argv or "--reapply" in sys.argv or "--apply" in sys.argv:
+    if args.cmd in ("plan", "apply", "reapply"):
         recs = load()
         if recs is None:
             print("no " + TSV)
@@ -797,7 +825,7 @@ def main():
         pkgs, dis, wht, bkt, ops, rsn = probe()
         st = (dis, wht, bkt, ops)
         lines = plan_lines(recs, st, set(pkgs))
-        if "--json" in sys.argv:
+        if args.json:
             print(json.dumps(plan_json(recs, st, PROFILE.NAME,
                                        getattr(_T, "name", "") or "",
                                        installed=set(pkgs), state_dir=SDIR),
@@ -809,15 +837,12 @@ def main():
                 print("  %-10s %d" % (k, v))
         with open(PLAN_TXT, "w") as fh:
             fh.write("\n".join(lines) + "\n")
-        if "--json" not in sys.argv:
+        if not args.json:
             print("plan -> " + PLAN_TXT)
-        if "--plan" in sys.argv:
+        if args.cmd == "plan":
             return
-        if "--repeat" in sys.argv:
-            try:
-                n = max(1, int(sys.argv[sys.argv.index("--repeat") + 1]))
-            except (IndexError, ValueError):
-                n = 5
+        if args.repeat is not None:
+            n = max(1, args.repeat)  # type=int 済み (不正値は argparse が exit 2)
             print("--- 計測の前提 ---")
             print("  " + baseline_line(metrics(), since_last_kill()))
             b, m1, _ = apply_measure(lines, do_kill=False)
@@ -834,7 +859,7 @@ def main():
             return
         print("--- 計測の前提 ---")
         print("  " + baseline_line(metrics(), since_last_kill()))
-        b, m1, m2 = apply_measure(lines, do_kill="--no-kill" not in sys.argv)
+        b, m1, m2 = apply_measure(lines, do_kill=not args.no_kill)
         print("applied %d commands" % len(lines))
         print("--- delta: layer commands only (MemAvailable + = freed) ---")
         show_delta(b, m1)
@@ -843,7 +868,7 @@ def main():
             show_delta(m1, m2)
         report_verify(recs, lines)
         return
-    if "--verify" in sys.argv:
+    if args.cmd == "verify":
         recs = load()
         if recs is None:
             print("no " + TSV)

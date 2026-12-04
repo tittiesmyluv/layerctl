@@ -1,19 +1,15 @@
 #!/usr/bin/env bash
-# 引数は全部 tui.py に流す。$1 だけ渡すと --repeat 7 のような後続が落ちる。
+# 全引数を layerctl CLI へ素通し ($1 マップ廃止 — subparsers 側で受ければ
+# --repeat 7 のような後続引数も落ちない)。
 # 自分の置き場へ cd する前に呼び出し元 cwd を保存する。paths.state_dir() は
 # この値を cwd 規則 (規則3) と相対 --state / LAYERCTL_HOME の解決基準に使う。
-# 直接 python3 -m layerctl.tui したときは未設定なので、プロセス cwd に落ちる。
+# 直接 python3 -m layerctl したときは未設定なので、プロセス cwd に落ちる。
 export LAYERCTL_ORIG_CWD="$PWD"
 cd "$(dirname "$0")" || exit 1
-# St1a: パッケージは src/ レイアウト。PYTHONPATH が無ければここで足す
+# パッケージは src/ レイアウト。PYTHONPATH が無ければここで足す
 # (pip install -e . 済みの環境では既存 PYTHONPATH を尊重してそのまま通る)
 case ":${PYTHONPATH:-}:" in
   *":$(pwd)/src:"*) ;;
   *) export PYTHONPATH="$(pwd)/src${PYTHONPATH:+:$PYTHONPATH}" ;;
 esac
-case "$1" in
-  snapshot|seed|diff|plan|apply|reapply|profile|import|verify)
-    a="--$1"; shift; exec python3 -m layerctl.tui "$a" "$@" ;;
-  tui|"") exec python3 -m layerctl.tui "$@" ;;
-  *) echo "usage: layers [snapshot|plan|apply|reapply|profile|tui] [options]"; exit 2 ;;
-esac
+exec python3 -m layerctl "$@"
