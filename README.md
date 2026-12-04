@@ -1,5 +1,7 @@
 # layerctl
 
+[English](README.en.md) | 日本語
+
 ![ci](https://github.com/tittiesmyluv/layerctl/actions/workflows/ci.yml/badge.svg)
 
 **layerctl** は、非 root の Android 端末の全パッケージを 7 つの待機層に分類し、
