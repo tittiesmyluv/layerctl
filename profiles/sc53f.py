@@ -84,6 +84,12 @@ QUIRKS = {
     ],
     # 実測: 約10-25分おきに bucket30 へ降格される。whitelist に入れて状態を固定する
     "l0_force": ["moe.shizuku.privileged.api"],
+    # 実測 2026-12-04: dumpsys deviceidle whitelist 上 system / system-excidle
+    # 接頭辞のみに載る個体。whitelist - はユーザー添加分にしか効かずサイレント
+    # no-op になるので、意志が 0 以外でも解除しようとしない
+    "l0_system_pinned": [
+        "com.android.managedprovisioning",
+    ],
     # 実測: restricted にしても必ず書き戻される。bucket を主張しない
     "no_bucket_hold": [
         # 2026-11-01 実測: bucket を必ず書き戻される93本。再主張を空振りさせない

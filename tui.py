@@ -227,7 +227,8 @@ def plan_lines(recs, st, installed=None):
         # 持続するのでここで出す。L0 系（L0_HARD / l0_force）とは戦わない。
         # 観測が C1(dis 優先)のときは infer も 0 に寄せないので触らない
         if L != "0" and p in wht and p not in dis and \
-           p not in L0_HARD and p not in _quirks_list("l0_force"):
+           p not in L0_HARD and p not in _quirks_list("l0_force") and \
+           p not in _quirks_list("l0_system_pinned"):
             out.append("dumpsys deviceidle whitelist -" + p)
         if L == "C1":
             if p not in dis:
@@ -627,6 +628,16 @@ def _ui(std, recs, orig):
                 (m2.get("avail_kb", 0) - m1.get("avail_kb", 0)) / 1024.0)
             save(recs)
 
+def diff_waived():
+    """諦め済みに分類する個体の包含集合。
+
+    no_bucket_hold（bucket を書き戻される個体）と l0_system_pinned
+    （フレームワーク設定が whitelist を主張し - で除去できない個体）。
+    どちらも engine が意図的に戦わない相手。
+    """
+    return _quirks_list("no_bucket_hold") | _quirks_list("l0_system_pinned")
+
+
 def diff_counts(ch, waived=frozenset()):
     """(未インストール, 意志不在, 諦め済み, 実残差) を数える。
 
@@ -733,12 +744,11 @@ def main():
         will = {r[1]: r[0] for r in recs}
         ch = [(p, will.get(p, "-"), now.get(p, "-"))
               for p in sorted(set(will) | set(now)) if will.get(p) != now.get(p)]
-        gone_n, extra_n, waived_n, resid_n = diff_counts(
-            ch, _quirks_list("no_bucket_hold"))
+        gone_n, extra_n, waived_n, resid_n = diff_counts(ch, diff_waived())
         shown = diff_view(ch,
                           show_all="--all" in sys.argv,
                           residual_only="--residual" in sys.argv,
-                          waived=_quirks_list("no_bucket_hold"))
+                          waived=diff_waived())
         print("diff: %d (未インストール %d / 意志不在 %d / 諦め済み %d / 実残差 %d)"
               % (len(ch), gone_n, extra_n, waived_n, resid_n))
         if gone_n and "--residual" not in sys.argv:

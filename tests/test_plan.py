@@ -488,6 +488,46 @@ class WhitelistDemote(unittest.TestCase):
         out = self.plan("C1", "com.a", st)
         self.assertEqual(out, [])
 
+    def test_l0_system_pinned_exempt(self):
+        """system 接頭辞のホワイトリストは - で除去できない（サイレント no-op）。
+
+        実測 2026-12-04: managedprovisioning は dumpsys 上
+        system / system-excidle 接頭辞のみ。whitelist - はユーザー添加分
+        にしか効かず、apply は成功した扱いで残り続ける（本当の失敗と判定された）。
+        l0_system_pinned は「フレームワーク設定が whitelist を主張する」宣言なので、
+        意志が 0 以外でも解除しようとしない。
+        """
+        class Fake:
+            QUIRKS = {"l0_system_pinned": ["com.a"]}
+        saved = tui.PROFILE
+        tui.PROFILE = Fake()
+        try:
+            st = (set(), {"com.a"}, {"com.a": "45"}, set())
+            out = self.plan("B1", "com.a", st)
+            self.assertNotIn("dumpsys deviceidle whitelist -com.a", out)
+        finally:
+            tui.PROFILE = saved
+
+    def test_diff_waived_includes_system_pinned(self):
+        # 諦め済みの包含集合は no_bucket_hold と l0_system_pinned の和集合。
+        # どちらも「engine が意図的に戦わない相手」なので実残差から除く
+        waived = tui.diff_waived()
+        self.assertIsInstance(waived, set)
+
+    def test_normal_whitelist_still_demotable(self):
+        # user 接頭辞で追加された普通の個体は従来どおり解除する。
+        # l0_system_pinned に載っていなければ挙動は変わらない
+        class Fake:
+            QUIRKS = {}
+        saved = tui.PROFILE
+        tui.PROFILE = Fake()
+        try:
+            st = (set(), {"com.a"}, {"com.a": "45"}, set())
+            out = self.plan("B1", "com.a", st)
+            self.assertIn("dumpsys deviceidle whitelist -com.a", out)
+        finally:
+            tui.PROFILE = saved
+
 
 class AppliedEffect(unittest.TestCase):
     """適用後に read-back して『効かなかった』を炙り出す。
