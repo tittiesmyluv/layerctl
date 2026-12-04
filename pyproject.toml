@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "layerctl"
-version = "0.2.0"
+version = "0.2.1"
 description = "Android layer switchboard — 意志(layers.tsv)/観測(observed)/plan-diff-apply"
 readme = "README.md"
 requires-python = ">=3.10"
