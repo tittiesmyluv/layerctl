@@ -192,5 +192,7 @@ QUIRKS = {
         "com.google.android.documentsui",
         "com.google.android.apps.maps",
         "com.google.android.keep",
+        # 2026-12-04 実測: apply 直後に working_set から書き戻される
+        "com.google.android.apps.photos",
     ],
 }
