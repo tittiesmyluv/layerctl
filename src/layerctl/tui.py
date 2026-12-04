@@ -9,6 +9,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 
 HOME = os.path.expanduser("~")
 RISH = os.path.join(HOME, "rish")
@@ -507,6 +508,104 @@ def load(path=None):
         recs.append([c[0], c[1], c[2], int(c[3] or 1), c[4]])
     return recs
 
+# ---- step2: 行組み立て純関数 (描画内容の決定のみを担い curses を触らない) ----
+# attrs は "lp:N" / "bold" / "dim" / "reverse" / "underline" を "+" 連結した
+# 文字列。curses の bit への畳み込みは _paint() が行う。
+
+def disp_width(s):
+    """端末占有桁数。east_asian_width の W/F を2、他を1として合計する。"""
+    return sum(2 if unicodedata.east_asian_width(ch) in "WF" else 1 for ch in s)
+
+
+def truncate(s, width):
+    """表示幅 width に収め、溢れる場合は末尾を "…" にして最長の接頭辞を返す。"""
+    if disp_width(s) <= width:
+        return s
+    out, used = [], 0
+    for ch in s:
+        cw = disp_width(ch)
+        if used + cw > width - 1:
+            break
+        out.append(ch)
+        used += cw
+    return "".join(out) + "…"
+
+
+def header_rows(recs, cur_l=0, focus=0, staged_n=0):
+    """左ペイン (LAYERS 見出し / 層行 / staged 行) と右パンのヘッダ+説明行。
+
+    [(y, x, text, attrs)] を返す。層行の色は lp=i+1、D 層は常に dim、
+    選択行は focus==0 なら reverse、focus==1 なら bold。
+    """
+    cnt = {}
+    for r in recs:
+        cnt[r[0]] = cnt.get(r[0], 0) + 1
+    rows = [(0, 1, "LAYERS", "bold")]
+    for i, L in enumerate(LAYERS):
+        at = ["lp:%d" % (i + 1)]
+        if L == "D":
+            at.append("dim")
+        if i == cur_l:
+            at.append("reverse" if focus == 0 else "bold")
+        rows.append((2 + i, 1, "%-3s %-12s %4d" % (L, TITLE[L], cnt.get(L, 0)),
+                     "+".join(sorted(at))))
+    rows.append((3 + len(LAYERS), 1, "staged: %d" % staged_n, "bold"))
+    cl = LAYERS[cur_l]
+    rows.append((0, 34, "%s  %s  (%d)" % (cl, TITLE[cl], cnt.get(cl, 0)), "bold"))
+    rows.append((1, 34, DESC[cl], "dim"))
+    return rows
+
+
+def list_row(mark, pkg, width, changed, selected, pair=1, dim=False):
+    """リスト行1行分の (text, attrs)。changed→underline、selected→reverse。
+
+    pkg は表示幅 width に truncate する。
+    """
+    at = ["lp:%d" % pair]
+    if dim:
+        at.append("dim")
+    if changed:
+        at.append("underline")
+    if selected:
+        at.append("reverse")
+    return "%-3s %s" % (mark, truncate(pkg, width)), "+".join(sorted(at))
+
+
+def footer_rows(sel_rec, staged_n, status, width, h, mark="!"):
+    """下部3行 (IMPACT / 明細 / status) の [(y, x, text, attrs)]。
+
+    明細行の mark は呼び出し側の値をそのまま使う。現状、選択行の risk
+    ではなく最後に描画したリスト行の mark が流用される既有挙動であり、
+    step3 で選択行から作り直す (staged_n は表示には使わない予約引数)。
+    """
+    L, p, a, _r, imp = sel_rec
+    return [
+        (h - 3, 1, truncate("IMPACT: " + (imp or "-"), width - 2), "bold"),
+        (h - 2, 1, truncate("pkg=%s layer=%s action=%s risk=%s" % (p, L, a, mark),
+                            width - 2), ""),
+        (h - 1, 1, truncate(status, width - 2), "dim"),
+    ]
+
+
+def _paint(attrs):
+    """attrs 文字列 ("lp:2+underline" 等) を curses の bit に畳む。
+
+    A_* の実値は ncurses 構成依存なので、呼び出し時に参照する
+    (import 時に焼くとテストの curses patch が効かない)。
+    """
+    bits = {"bold": curses.A_BOLD, "dim": curses.A_DIM,
+            "reverse": curses.A_REVERSE, "underline": curses.A_UNDERLINE}
+    at = 0
+    for tok in attrs.split("+"):
+        if not tok:
+            continue
+        if tok.startswith("lp:"):
+            at |= curses.color_pair(int(tok[3:]))
+        else:
+            at |= bits[tok]
+    return at
+
+
 def ui(recs, orig):
     curses.wrapper(_ui, recs, orig)
 
@@ -518,7 +617,6 @@ def _ui(std, recs, orig):
                            curses.COLOR_GREEN, curses.COLOR_RED, curses.COLOR_RED,
                            curses.COLOR_WHITE]):
         curses.init_pair(i + 1, c, -1)
-    LP = {L: i + 1 for i, L in enumerate(LAYERS)}
     cur_l, cur_p, focus = 0, 0, 0
     status = "space=cycle  a=apply  A=apply all staged  w=save  R=re-assert  tab=panel  q=quit"
     while True:
@@ -527,22 +625,13 @@ def _ui(std, recs, orig):
         grp = {L: [] for L in LAYERS}
         for i, (L, _p, _a, _r, _imp) in enumerate(recs):
             grp.setdefault(L, []).append(i)
-        std.addstr(0, 1, "LAYERS", curses.A_BOLD)
-        for i, L in enumerate(LAYERS):
-            at = curses.color_pair(LP[L])
-            if L == "D":
-                at |= curses.A_DIM
-            if i == cur_l:
-                at |= curses.A_REVERSE if focus == 0 else curses.A_BOLD
-            std.addstr(2 + i, 1, "%-3s %-12s %4d" % (L, TITLE[L], len(grp.get(L, []))), at)
         staged = sum(1 for L, p, a, r, imp in recs if orig.get(p) != L)
-        std.addstr(3 + len(LAYERS), 1, "staged: %d" % staged, curses.A_BOLD)
+        for y, x, text, attrs in header_rows(recs, cur_l=cur_l, focus=focus, staged_n=staged):
+            std.addstr(y, x, text, _paint(attrs))
         cl = LAYERS[cur_l]
         lst = grp.get(cl, [])
         if lst and cur_p >= len(lst):
             cur_p = len(lst) - 1
-        std.addstr(0, 34, "%s  %s  (%d)" % (cl, TITLE[cl], len(lst)), curses.A_BOLD)
-        std.addstr(1, 34, DESC[cl], curses.A_DIM)
         vis = max(1, h - 5)
         top = max(0, min(cur_p - vis // 2, max(0, len(lst) - vis)))
         mark = "!"
@@ -552,19 +641,17 @@ def _ui(std, recs, orig):
             idx = lst[top + k]
             L, p, a, r, imp = recs[idx]
             mark = "!!!" if r >= 3 else ("!!" if r == 2 else "!")
-            at = curses.color_pair(LP[L])
-            if L == "D":
-                at |= curses.A_DIM
-            if orig.get(p) != L:
-                at |= curses.A_UNDERLINE
-            if top + k == cur_p and focus == 1:
-                at |= curses.A_REVERSE
-            std.addstr(2 + k, 34, "%-3s %s" % (mark, p[:max(1, w - 40)]), at)
+            text, attrs = list_row(mark, p, max(1, w - 40), orig.get(p) != L,
+                                   top + k == cur_p and focus == 1,
+                                   pair=LAYERS.index(L) + 1, dim=(L == "D"))
+            std.addstr(2 + k, 34, text, _paint(attrs))
         if lst:
-            L, p, a, r, imp = recs[lst[cur_p]]
-            std.addstr(h - 3, 1, ("IMPACT: " + (imp or "-"))[:w - 2], curses.A_BOLD)
-            std.addstr(h - 2, 1, ("pkg=%s layer=%s action=%s risk=%s" % (p, L, a, mark))[:w - 2])
-        std.addstr(h - 1, 1, status[:w - 2], curses.A_DIM)
+            # step3: mark 残骸 (明細行の risk= が選択行ではなく最後のリスト行の mark)
+            for y, x, text, attrs in footer_rows(recs[lst[cur_p]], staged, status, w, h,
+                                                 mark=mark):
+                std.addstr(y, x, text, _paint(attrs))
+        else:
+            std.addstr(h - 1, 1, truncate(status, w - 2), _paint("dim"))
         std.refresh()
         ch = std.getch()
         if ch in (ord("q"), 27):
