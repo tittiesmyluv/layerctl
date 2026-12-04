@@ -52,3 +52,12 @@
 - transport.md へ enabled=4 の地雷を4列形式で追記(出典: README#実測で確定した地雷)。重複許容。
 - `.clinerules` の RAG/SKILLS 節 TODO は他ワークスペースからの受取り待ち。
 - 端末体感確認(Google 検索 widget / Discover への quicksearchbox / adservices 無効影響)は未実施。
+
+## README 改稿(2026-12-04)
+
+- README 改稿完了（292→211行）。冒頭に判定材料、詳細は docs/ へ
+  （docs/{measurements,comparison,porting}.md 新設、transport.md は先行追記済み）。`637f1f6`
+- 未決: quicksearchbox / mainline.adservices の C1 据え置き可否。体感確認待ち
+- 未着手: README 英語版、パッケージ化
+- 監視: com.google.android.apps.photos の appops/bucket が起動で書き戻る。頻発するなら no_bucket_hold へ
+  （2026-12-04 に 2本の再主張を 1回観測、apply --no-kill で収束。plan 0 本に復済）
