@@ -16,7 +16,7 @@ env にあれば、それを cwd 規則と相対パス解決の基準に据え�
 """
 import os
 import shutil
-from importlib.resources import as_file, files
+from importlib.resources import files
 from pathlib import Path
 
 WILL_NAME = "layers.tsv"
@@ -26,14 +26,24 @@ OBS_NAME = "layers.observed.tsv"
 def bundled_will():
     """同梱の初期意志 (UAD 由来の汎用値)。無い場合は明確なメッセージで落ちる。
 
-    パッケージリソース経由で探す (wheel / editable のどちらでも生存)。
-    旧配置 (paths.py の隣) も後方互換で見る。__file__ は使わない。
+    パッケージリソース経由で探す (wheel / editable / リポジトリ直いずれも
+    filesystem 直)。as_file() を with で包んで外へ Path を返す書き方は
+    一時実体の寿命保証が無くなるため使わない。filesystem backend 以外
+    (例: zip 内リソース) は非対応 — 黙って壊れないよう明示的に落とす。
     """
     res = files(__package__)
     for cand in (res / WILL_NAME, res / "data" / WILL_NAME):
-        if cand.is_file():
-            with as_file(cand) as p:
-                return p
+        if not cand.is_file():
+            continue
+        try:
+            p = Path(os.fspath(cand))
+        except TypeError:
+            raise RuntimeError(
+                "bundled %s is inside a non-filesystem container (zip) — "
+                "extract the package first" % WILL_NAME
+            )
+        if p.is_file():
+            return p
     raise RuntimeError(
         "bundled %s not found (looked in layerctl/ and layerctl/data/) — "
         "refusing to leave the state dir without a will" % WILL_NAME
