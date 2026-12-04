@@ -61,3 +61,16 @@
 - 未着手: README 英語版、パッケージ化
 - 監視: com.google.android.apps.photos の appops/bucket が起動で書き戻る。頻発するなら no_bucket_hold へ
   （2026-12-04 に 2本の再主張を 1回観測、apply --no-kill で収束。plan 0 本に復済）
+
+## 公開(v0.2.2、2026-12-04)
+
+- 0.2.2 公開済み。PyPI description の相対リンクを絶対化、英語版(README.en.md)へ切替
+  (`b8c7583`、タグ v0.2.2 → publish 成功。PyPI `relative: []` 確認済み)
+- GitHub Release は v0.2.2 まで揃えた。v0.1.0 / v0.2.0 / v0.2.1 も残置
+- 公開面の監査は完了（README 描画・リンク・Release 描画・topics・LICENSE すべて OK）
+- 次(未着手): TUI 描画の改修。ヘッダ情報、桁揃え、risk の色分け、状況依存フッタ。
+  行組み立てを curses 非依存の純関数へ切り出してから着工
+- 未了: Social preview の目視確認とアップロード（ユーザー作業、`out/social-preview.png` 使用）
+- 未了: adservices の5分観察 → C1 据え置きか A 復帰の裁定（ユーザー作業）
+- 投稿(X/Reddit/HN)は保留。本人が TUI を使い込んでから。HN は翌日 21:00–23:00 JST 待ち
+
