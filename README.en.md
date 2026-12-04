@@ -63,7 +63,7 @@ attribution, so `apply` runs two stages by default:
 
 Measured layer-command-only runs:
 
-| Device | RAM | Free | procs | Payload | MemAvailable | SwapFree |
+| Device | RAM | Free | procs | Commands | MemAvailable | SwapFree |
 |---|---|---|---|---|---|---|
 | Pixel 6 Pro | 12.0 GB | 68% | 700 | am 14 | −40.9 / −3.2 / −1.7 MB | ±0 |
 | AQUOS wish3 | 3.6 GB | 28% | 1257 | pm 167 others | +70.4 MB | +316.3 MB |
@@ -85,7 +85,7 @@ Every individual operation exists elsewhere; the mapping is in
 
 | Property | Existing tools | layerctl |
 |---|---|---|
-| A will pinning all packages to layers | — | `layers.tsv` |
+| An explicit will covering every package to layers | — | `layers.tsv` |
 | Will and observation kept apart | — | `layers.observed.tsv` |
 | Applying only the difference | — | `plan` / `apply` |
 | Effect reported as measurements | — | two-stage `apply` |
@@ -95,7 +95,7 @@ Every individual operation exists elsewhere; the mapping is in
 Off-the-shelf parts, new assembly. Architecture diagram and TUI key bindings are in the
 [Japanese README](README.md).
 
-## Known limits (short form)
+## Known limits
 
 - Bucket layers (`A`, `B1`, `B2`, `C2`) are volatile — the system writes them back, and
   an OTA additionally resets `appops` (recover with `--reapply`).
@@ -110,13 +110,14 @@ Off-the-shelf parts, new assembly. Architecture diagram and TUI key bindings are
 - The will is per-device. `diff` reports the unseeded gap (598 rows above) instead of
   hiding it.
 
-Hardware-measured transport mines are catalogued in [docs/transport.md](docs/transport.md);
+Hardware-measured transport pitfalls are catalogued in [docs/transport.md](docs/transport.md);
 read it before touching transports.
 
 ## Usage
 
 Needs Android 11+, `python3` (standard library only, zero dependencies), and one
-transport: `rish` (Shizuku) on-device, `adb` from USB, or `su`.
+transport: `rish` (Shizuku) on-device, `adb` from USB, or `su` (pin a device with
+`ANDROID_SERIAL` when several are attached).
 
 ~~~
 git clone https://github.com/tittiesmyluv/layerctl && cd layerctl
