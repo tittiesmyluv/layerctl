@@ -221,6 +221,14 @@ def plan_lines(recs, st, installed=None):
         # enable なしで whitelist / bucket を撃っても無効のまま残る
         if L != "C1" and p in dis:
             out.append("pm enable --user 0 " + p)
+        # infer は p in wht で観測層を 0 に寄せる。意志が 0 以外なのに whitelist に
+        # 残っていると、appops / bucket が目標値のとき差分ゼロになり plan=0 で
+        # 見逃す（実測: managedprovisioning B1->0 / rakuten_rcs A->0）。解除は
+        # 持続するのでここで出す。L0 系（L0_HARD / l0_force）とは戦わない。
+        # 観測が C1(dis 優先)のときは infer も 0 に寄せないので触らない
+        if L != "0" and p in wht and p not in dis and \
+           p not in L0_HARD and p not in _quirks_list("l0_force"):
+            out.append("dumpsys deviceidle whitelist -" + p)
         if L == "C1":
             if p not in dis:
                 out.append("pm disable-user --user 0 " + p)

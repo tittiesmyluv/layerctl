@@ -426,6 +426,69 @@ class L0Force(unittest.TestCase):
         self.assertEqual(self.infer("com.b"), "A")
 
 
+class WhitelistDemote(unittest.TestCase):
+    """意志が 0 以外で whitelist に乗っている個体は、解除コマンドを出す。
+
+    infer は p in wht で観測層を 0 に寄せるが、plan_lines には whitelist -
+    を撃つ分岐が無い。appops / bucket が既に目標値だと差分ゼロになり、
+    plan=0 で見逃す（実測: managedprovisioning B1->0 / rakuten_rcs A->0）。
+    """
+
+    def plan(self, layer, pkg, st):
+        return tui.plan_lines([[layer, pkg, "x", 1, ""]], st)
+
+    def test_b1_with_whitelist_emits_demote(self):
+        # bucket も appops も目標値。whitelist が残るのが唯一の不一致
+        st = (set(), {"com.a"}, {"com.a": "45"}, {"com.a"})
+        out = self.plan("B1", "com.a", st)
+        self.assertIn("dumpsys deviceidle whitelist -com.a", out)
+
+    def test_a_with_whitelist_emits_demote(self):
+        st = (set(), {"com.a"}, {}, set())
+        out = self.plan("A", "com.a", st)
+        self.assertIn("dumpsys deviceidle whitelist -com.a", out)
+
+    def test_will_l0_never_demotes(self):
+        st = (set(), {"com.a"}, {}, set())
+        out = self.plan("0", "com.a", st)
+        self.assertNotIn("dumpsys deviceidle whitelist -com.a", out)
+        # 既に whitelist 済みなので + も出ない（収束済み）
+
+    def test_will_l0_missing_whitelist_adds(self):
+        st = (set(), set(), {}, set())
+        out = self.plan("0", "com.a", st)
+        self.assertEqual(out, ["dumpsys deviceidle whitelist +com.a"])
+
+    def test_l0_hard_exempt(self):
+        # L0_HARD との兼ね合いでは戦わない。whitelist 保持が層0の定義そのもの
+        saved = tui.L0_HARD
+        tui.L0_HARD = {"com.a"}
+        try:
+            st = (set(), {"com.a"}, {"com.a": "45"}, set())
+            out = self.plan("B1", "com.a", st)
+            self.assertNotIn("dumpsys deviceidle whitelist -com.a", out)
+        finally:
+            tui.L0_HARD = saved
+
+    def test_l0_force_exempt(self):
+        class Fake:
+            QUIRKS = {"l0_force": ["com.a"]}
+        saved = tui.PROFILE
+        tui.PROFILE = Fake()
+        try:
+            st = (set(), {"com.a"}, {"com.a": "45"}, set())
+            out = self.plan("B1", "com.a", st)
+            self.assertNotIn("dumpsys deviceidle whitelist -com.a", out)
+        finally:
+            tui.PROFILE = saved
+
+    def test_c1_observed_disabled_keeps_whitelist_alone(self):
+        # 観測が C1(dis 優先)のときは infer も 0 に寄せない。触る必要がない
+        st = ({"com.a"}, {"com.a"}, {}, set())
+        out = self.plan("C1", "com.a", st)
+        self.assertEqual(out, [])
+
+
 class AppliedEffect(unittest.TestCase):
     """適用後に read-back して『効かなかった』を炙り出す。
 
