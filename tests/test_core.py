@@ -2,9 +2,9 @@ import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import core
-from profiles import load_profile
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+from layerctl import core
+from layerctl.profiles import load_profile
 
 SAMPLE = """MemTotal:        3643468 kB
 MemAvailable:    1100548 kB
@@ -59,7 +59,7 @@ class TestStore(unittest.TestCase):
     def test_roundtrip(self):
         import tempfile
 
-        import tui
+        from layerctl import tui
         d = tempfile.mkdtemp()
         p = os.path.join(d, "x.tsv")
         recs = [["A", "com.a", "none", 1, ""], ["C1", "com.b", "disable", 2, "note"]]
@@ -69,7 +69,7 @@ class TestStore(unittest.TestCase):
     def test_normalises_action(self):
         import tempfile
 
-        import tui
+        from layerctl import tui
         p = os.path.join(tempfile.mkdtemp(), "x.tsv")
         tui.save([["D", "android", "none", 3, ""]], p)
         self.assertEqual(tui.load(p)[0][2], "root")

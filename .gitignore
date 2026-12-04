@@ -28,6 +28,9 @@ layers.observed.tsv
 hwparam.json
 out/
 .venv/
+build/
+dist/
+*.egg-info/
 
 # docs/rescue は .bak も追跡する
 !docs/rescue/**

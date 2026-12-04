@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "layerctl"
+version = "0.1.0"
+description = "Android layer switchboard — 意志(layers.tsv)/観測(observed)/plan-diff-apply"
+requires-python = ">=3.10"
+license = {file = "LICENSE"}
+
+[project.scripts]
+layerctl = "layerctl.tui:main"
+layerctl-stat = "layerctl.stat:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+layerctl = ["data/*.tsv"]

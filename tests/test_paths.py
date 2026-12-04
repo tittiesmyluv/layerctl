@@ -21,7 +21,7 @@ import unittest
 from unittest import mock
 from pathlib import Path
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
 
 class StateDirBase(unittest.TestCase):
@@ -46,7 +46,7 @@ class TestStateDirResolution(StateDirBase):
         (self.cwd / "layers.tsv").write_text("pkg\tA\n", encoding="utf-8")
         home = self.mkdir("home")
         self.env["LAYERCTL_HOME"] = str(home)
-        import paths
+        from layerctl import paths
         d = paths.state_dir(env=self.env, cwd=self.cwd)
         self.assertEqual(d, home)
         self.assertTrue((home / "layers.tsv").exists())
@@ -55,7 +55,7 @@ class TestStateDirResolution(StateDirBase):
         home = self.mkdir("home")
         flag_dir = self.mkdir("by-flag")
         self.env["LAYERCTL_HOME"] = str(home)
-        import paths
+        from layerctl import paths
         d = paths.state_dir(flag=str(flag_dir), env=self.env, cwd=self.cwd)
         self.assertEqual(d, flag_dir)
         # env 側には何も作らない
@@ -64,7 +64,7 @@ class TestStateDirResolution(StateDirBase):
     def test_3_cwd_with_will_is_used_as_is(self):
         # 意志が cwd にあればそこを使い、XDG 側には何も作らない (4 を起さない)
         (self.cwd / "layers.tsv").write_text("pkg\tC1\n", encoding="utf-8")
-        import paths
+        from layerctl import paths
         d = paths.state_dir(env=self.env, cwd=self.cwd)
         self.assertEqual(d, self.cwd)
         self.assertFalse((self.xdg / "layerctl").exists())
@@ -73,7 +73,7 @@ class TestStateDirResolution(StateDirBase):
 class TestSeedCopy(StateDirBase):
     def test_4_fallback_creates_xdg_dir_and_seeds_bundle(self):
         # 何も無い空間では XDG 配下を作り、同梱 layers.tsv を初回コピーする
-        import paths
+        from layerctl import paths
         d = paths.state_dir(scope="sc53f", env=self.env, cwd=self.cwd)
         expect = self.xdg / "layerctl" / "sc53f"
         self.assertEqual(d, expect)
@@ -89,7 +89,7 @@ class TestSeedCopy(StateDirBase):
         self.assertFalse((expect / "layers.observed.tsv").exists())
 
     def test_5_second_call_never_rewrites_existing_will(self):
-        import paths
+        from layerctl import paths
         d1 = paths.state_dir(env=self.env, cwd=self.cwd)
         will = d1 / "layers.tsv"
         will.write_text("user.will.pkg\tA\n", encoding="utf-8")
@@ -102,7 +102,7 @@ class TestSeedCopy(StateDirBase):
         # 規則3は「will か observed のどちらか」。observed だけでも cwd を選び、
         # 意志が無いぶんは同梱物を seed する (plan が落ちる穴を塞ぐ)
         (self.cwd / "layers.observed.tsv").write_text("pkg\tC1\n", encoding="utf-8")
-        import paths
+        from layerctl import paths
         d = paths.state_dir(env=self.env, cwd=self.cwd)
         self.assertEqual(d, self.cwd)
         self.assertTrue((self.cwd / "layers.tsv").exists())
@@ -120,7 +120,7 @@ class TestFlagAndEnvHygiene(StateDirBase):
         # LAYERCTL_HOME="" / XDG_DATA_HOME="" で "...//layerctl" を作らない
         env = {"LAYERCTL_HOME": "", "XDG_DATA_HOME": ""}
         fakehome = self.mkdir("fh")
-        import paths
+        from layerctl import paths
         with mock.patch("os.path.expanduser", self.fake_expand(fakehome)):
             d = paths.state_dir(env=env, cwd=self.cwd)
         expected = fakehome / ".local" / "share" / "layerctl"
@@ -131,7 +131,7 @@ class TestFlagAndEnvHygiene(StateDirBase):
     def test_8_state_flag_tilde_is_expanded(self):
         # --state '~/foo' は展開される。literal な '~' 目录は作らない
         fakehome = self.mkdir("fh")
-        import paths
+        from layerctl import paths
         with mock.patch("os.path.expanduser", self.fake_expand(fakehome)):
             d = paths.state_dir(flag="~/foo", env={}, cwd=self.cwd)
         self.assertEqual(d, fakehome / "foo")
@@ -152,7 +152,7 @@ class TestOrigCwdInjection(StateDirBase):
         (orig / "layers.tsv").write_text("pkg\tO\n", encoding="utf-8")
         (repo_like / "layers.tsv").write_text("pkg\tR\n", encoding="utf-8")
         self.env["LAYERCTL_ORIG_CWD"] = str(orig)
-        import paths
+        from layerctl import paths
 
         # 規則3はプロセス cwd (cwd= 引数) ではなく orig を見る。
         # 落ちるなら repo の意志 R が使われている (= 当時の壊れ方)
@@ -163,6 +163,20 @@ class TestOrigCwdInjection(StateDirBase):
         d2 = paths.state_dir(flag="./mystate", env=self.env, cwd=repo_like)
         self.assertEqual(d2, orig / "mystate")
         self.assertTrue((orig / "mystate" / "layers.tsv").exists())
+
+    def test_10_relative_home_resolves_against_orig_cwd_too(self):
+        # LAYERCTL_HOME 相対は St1 で _anchored() 共通経由になった。
+        # assert を足して固定する (プロセス cwd に釣られる回帰のピン)。
+        orig = self.mkdir("caller")
+        repo_like = self.mkdir("repo")
+        self.env["LAYERCTL_ORIG_CWD"] = str(orig)
+        self.env["LAYERCTL_HOME"] = "./homestate"
+        from layerctl import paths
+
+        d = paths.state_dir(env=self.env, cwd=repo_like)
+        self.assertEqual(d, orig / "homestate")
+        self.assertTrue((orig / "homestate" / "layers.tsv").exists())
+        self.assertFalse((repo_like / "homestate").exists())
 
 
 if __name__ == "__main__":

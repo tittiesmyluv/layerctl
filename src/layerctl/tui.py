@@ -43,12 +43,12 @@ def rish(cmd, timeout=300):
     except Exception:  # noqa: BLE001
         return ""
 
-import core
+from . import core
 
-import importers
-from profiles import base as pbase
-from profiles import load_profile
-import paths
+from . import importers
+from .profiles import base as pbase
+from .profiles import load_profile
+from . import paths
 
 # import 時には端末に触れない: profile は常に generic で初期化しておき、
 # 実機の当たり付け (getprop) は _setup() でのみ差し替える。--help は通らない
@@ -740,7 +740,7 @@ def main():
         return
 
     if "--profile" in sys.argv:
-        from profiles import names
+        from .profiles import names
         print("active profile : %s" % PROFILE.NAME)
         print("desc           : %s" % PROFILE.DESC)
         print("state dir      : %s" % SDIR)
