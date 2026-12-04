@@ -245,8 +245,11 @@ def plan_lines(recs, st, installed=None):
         elif L == "A":
             if p in ops:
                 out.append("cmd appops set %s RUN_ANY_IN_BACKGROUND allow" % p)
+            # 書き戻される個体は bucket を主張しない。no_bucket_hold は層を問わず効く
+            if p in _quirks_list("no_bucket_hold"):
+                pass
             # 制限系 bucket から中立へ戻す。未観測(None)は触らない
-            if bkt.get(p) in BUCKET_RESTRICTIVE:
+            elif bkt.get(p) in BUCKET_RESTRICTIVE:
                 out.append("am set-standby-bucket %s %s" % (p, BUCKET_NEUTRAL))
     return out
 

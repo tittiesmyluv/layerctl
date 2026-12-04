@@ -526,6 +526,25 @@ class NoBucketHold(unittest.TestCase):
         tui.PROFILE = Fake()
         self.assertNotIn("am set-standby-bucket com.a restricted", self._plan("C2", "com.a"))
 
+    def test_a_layer_skips_bucket_when_no_hold(self):
+        # 実測 2026-12-04: A層で書き戻される個体(map等)も再主張が無限ループする。
+        # 層を問わず効くのが no_bucket_hold の docstring 上の契約
+        class Fake:
+            QUIRKS = {"no_bucket_hold": ["com.a"]}
+        tui.PROFILE = Fake()
+        st = (set(), set(), {"com.a": "30"}, set())
+        out = tui.plan_lines([["A", "com.a", "x", 1, ""]], st)
+        self.assertNotIn("am set-standby-bucket com.a working_set", out)
+
+    def test_a_layer_keeps_bucket_when_not_listed(self):
+        # quirk に無い A層個体は従来どおり working_set へ戻す
+        class Fake:
+            QUIRKS = {"no_bucket_hold": ["com.b"]}
+        tui.PROFILE = Fake()
+        st = (set(), set(), {"com.a": "30"}, set())
+        out = tui.plan_lines([["A", "com.a", "x", 1, ""]], st)
+        self.assertIn("am set-standby-bucket com.a working_set", out)
+
     def test_infer_still_says_b1_via_appops(self):
         # bucket を主張しなくても、appops ignore があるので infer は B1 のまま
         self.assertEqual(tui.infer(["com.a"], set(), set(), {},
