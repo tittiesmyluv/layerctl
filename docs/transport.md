@@ -16,6 +16,7 @@
 | 8 | 複数端末接続時に別の端末へ飛ぶ | `ANDROID_SERIAL` を必ず渡す | core.py `Adb.argv` |
 | 9 | Termux 同居時に PC 側の `su` を誤選択する | `VENICE_SU_LOCAL=1` で端末側 su を強制 | core.py `Su._via_adb` |
 | 10 | `pm disable-user` が一部で拒否される | 拒否個体は QUIRKS `protected_refuse_disable` に入れて C2 に落とす | sc53f.md |
+| 11 | `pm enable` が `Shell cannot change component state for null to 1` で拒否される（対象が `enabled=4` DISABLED_UNTIL_USED で、shell の遷移許可集合は `{0,1,3}` のみ） | `monkey -p <pkg> -c android.intent.category.LAUNCHER 1` で `4→0` に落としてから `pm enable` | 実測 2026-12-04 / README#実測で確定した地雷 |
 
 ## 計測
 
