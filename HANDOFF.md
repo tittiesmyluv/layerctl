@@ -31,10 +31,20 @@
   (378行 = 未インストール222 + ノイズ + 真の残差)。収束指標は `plan` 出力が正。
 - Shizuku/rish は本件の shell uid 制約バイパスに不適(uid 2000 で動くため)。別件として棚上げ。
 
-## 残務(段3候補)
+## 残務(段3)
 
-- `diff` の内訳表示(未インストール / 意志不在 / 実残差)。既定の挙動変更ではなく
-  先頭に集計行を出す方向で検討。
+- ~~`diff` の内訳表示~~ → 実装済み(`77b93a5` 集計行 + `--residual`、`d51d067` 諦め済み分離)。
+  現在の実測: `diff: 600 (未インストール 222 / 意志不在 373 / 諦め済み 4 / 実残差 1)`
+- ~~層0 からの降格が誰も撃たない穴~~ → 実装済み(`4311f90`)。意志0以外で whitelist 残留の
+  個体に `dumpsys deviceidle whitelist -<pkg>` を出す。plan は 1本
+  (managedprovisioning。bucket軸は no_bucket_hold 免除だが whitelist軸は持続するので主張)。
+  **適用は未実施。** 撃つなら承認後に `--no-kill` で。
+- **rakuten_rcs の意志と profile の不整合(未決着)**: `layers.tsv` は `A` だが
+  `profiles/sc53f.py` の `L0_HARD` に在籍(L23)。免除により plan からは出ず、
+  diff に実残差 1 として残り続ける。意志を `0` に寄せるか、`L0_HARD` から外すかは
+  判断待ち(意志の書き換えは seed だけという規約あり)。
+- 401→600 問題は裁定済み: 旧ヘッダは既定表示(フィルタ後)行数、新ヘッダは和集合総数。
+  旧実装の取りこぼしは不在(恒等式: 意志不在 == installed − will∧installed が成立)。
 - transport.md へ enabled=4 の地雷を4列形式で追記(出典: README#実測で確定した地雷)。重複許容。
 - `.clinerules` の RAG/SKILLS 節 TODO は他ワークスペースからの受取り待ち。
 - 揮発残差(maps / documentsui / keep の bucket)は `no_bucket_hold` 記録済みで主張しない運用に確定。
