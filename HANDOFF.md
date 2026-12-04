@@ -66,7 +66,7 @@
 
 - 0.2.2 公開済み。PyPI description の相対リンクを絶対化、英語版(README.en.md)へ切替
   (`b8c7583`、タグ v0.2.2 → publish 成功。PyPI `relative: []` 確認済み)
-- GitHub Release は v0.2.2 まで揃えた。v0.1.0 / v0.2.0 / v0.2.1 も残置
+- タグは v0.1.0〜v0.2.2 まで残置。Release は v0.2.2 / v0.2.1 / v0.1.0、v0.2.0 はタグのみ
 - 公開面の監査は完了（README 描画・リンク・Release 描画・topics・LICENSE すべて OK）
 - 次(未着手): TUI 描画の改修。ヘッダ情報、桁揃え、risk の色分け、状況依存フッタ。
   行組み立てを curses 非依存の純関数へ切り出してから着工
