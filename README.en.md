@@ -1,4 +1,4 @@
-[日本語](README.md) | English
+[日本語](https://github.com/tittiesmyluv/layerctl/blob/main/README.md) | English
 
 # layerctl
 
@@ -15,12 +15,12 @@ do not want to hand the whole device to bulk uninstallers.
 
 **What it isn't**: it does not repair an existing su setup. It is **not a Canta/UAD
 replacement** — the individual operations overlap with existing tools, and the value is
-in the model ([Existing tools](#existing-tools)). Layer `D` needs root, so on a non-root
+in the model ([Existing tools](https://github.com/tittiesmyluv/layerctl/blob/main/README.en.md#existing-tools)). Layer `D` needs root, so on a non-root
 shell it is display-only.
 
 The pages under `docs/` are written in Japanese.
 
-![layerctl dashboard](assets/dashboard.svg)
+![layerctl dashboard](https://raw.githubusercontent.com/tittiesmyluv/layerctl/main/assets/dashboard.svg)
 
 ## Seed first
 
@@ -77,12 +77,12 @@ changing future behaviour, not freeing pages now.
 
 `am kill-all` is a different animal: a large first hit (**+1211.7 MB** on Pixel 6 Pro),
 then decay — median +1.6 MB after convergence, worst swing down to −337.2 MB (wish3).
-Full tables and old measurements: [docs/measurements.md](docs/measurements.md).
+Full tables and old measurements: [docs/measurements.md](https://github.com/tittiesmyluv/layerctl/blob/main/docs/measurements.md).
 
 ## Existing tools
 
 Every individual operation exists elsewhere; the mapping is in
-[docs/comparison.md](docs/comparison.md). What does not exist elsewhere is the model:
+[docs/comparison.md](https://github.com/tittiesmyluv/layerctl/blob/main/docs/comparison.md). What does not exist elsewhere is the model:
 
 | Property | Existing tools | layerctl |
 |---|---|---|
@@ -94,7 +94,7 @@ Every individual operation exists elsewhere; the mapping is in
 | Transports treated as equivalent | one hard-coded path | rish / adb / su |
 
 Off-the-shelf parts, new assembly. Architecture diagram and TUI key bindings are in the
-[Japanese README](README.md).
+[Japanese README](https://github.com/tittiesmyluv/layerctl/blob/main/README.md).
 
 ## Known limits
 
@@ -111,7 +111,7 @@ Off-the-shelf parts, new assembly. Architecture diagram and TUI key bindings are
 - The will is per-device. `diff` reports the unseeded gap (598 rows above) instead of
   hiding it.
 
-Hardware-measured transport pitfalls are catalogued in [docs/transport.md](docs/transport.md);
+Hardware-measured transport pitfalls are catalogued in [docs/transport.md](https://github.com/tittiesmyluv/layerctl/blob/main/docs/transport.md);
 read it before touching transports.
 
 ## Usage
@@ -154,7 +154,7 @@ Machine-readable plan: `./layers plan --json`. Sweep-free run: `./layers apply -
 External debloat lists: `./layers import f [--as C1 | --dry]`. Live dashboard: `layerctl-stat`.
 
 Porting to another device means filling one file under `src/layerctl/profiles/`; procedure and field
-meanings are in [docs/porting.md](docs/porting.md).
+meanings are in [docs/porting.md](https://github.com/tittiesmyluv/layerctl/blob/main/docs/porting.md).
 
 ## License
 

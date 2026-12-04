@@ -1,6 +1,6 @@
 # layerctl
 
-[English](README.en.md) | 日本語
+[English](https://github.com/tittiesmyluv/layerctl/blob/main/README.en.md) | 日本語
 
 ![ci](https://github.com/tittiesmyluv/layerctl/actions/workflows/ci.yml/badge.svg)
 [![PyPI](https://img.shields.io/pypi/v/layerctl)](https://pypi.org/project/layerctl/)
@@ -14,7 +14,7 @@
 置き換えもしない — 個々の操作は既存ツールと重なる(内訳は「既存ツールとの関係」節)。
 D 層は root が要るので、非 root では表示だけになる。
 
-![layerctl dashboard](assets/dashboard.svg)
+![layerctl dashboard](https://raw.githubusercontent.com/tittiesmyluv/layerctl/main/assets/dashboard.svg)
 
 同梱の `layers.tsv` は UAD 由来の汎用初期値で、**あなたの端末を知らない**。まず `snapshot` → `seed`
 で自分の端末の意志を作るのが正規の手順だ。他機種の意志で `apply` しても、意志に無いインストール済み
@@ -48,7 +48,7 @@ D 層は root が要るので、非 root では表示だけになる。
 
 `am kill-all` は別物で、初回だけ大きく効き、以降は減衰する。初回 **+1211.7 MB**(Pixel 6 Pro)に
 対し、収束後の中央値は +1.6 MB、最小は −337.2 MB(wish3)まで振れる。全表・旧計測・読み方は
-[docs/measurements.md](docs/measurements.md)。
+[docs/measurements.md](https://github.com/tittiesmyluv/layerctl/blob/main/docs/measurements.md)。
 
 ## アーキテクチャ
 
@@ -114,7 +114,7 @@ flowchart LR
 
 ## 既存ツールとの関係
 
-正直に書く。個々の操作は既存ツールと重なっている — 対応表は [docs/comparison.md](docs/comparison.md)。
+正直に書く。個々の操作は既存ツールと重なっている — 対応表は [docs/comparison.md](https://github.com/tittiesmyluv/layerctl/blob/main/docs/comparison.md)。
 
 **重なっていないのはモデルのほう:**
 
@@ -215,13 +215,13 @@ TUI の操作:
 
 実機で確定した地雷 — rish は `2>&1` と `</dev/null` が必須、`timeout` は `--foreground`、
 `dumpsys euicc` は `econtroller`、`enabled=4` への `pm enable` は monkey で `4→0` に落としてから。
-全表は [docs/transport.md](docs/transport.md)。輸送層を触る前に一度読め。
+全表は [docs/transport.md](https://github.com/tittiesmyluv/layerctl/blob/main/docs/transport.md)。輸送層を触る前に一度読め。
 
 ## 移植
 
 端末固有データは **`src/layerctl/profiles/` の1ファイルだけ**。`layerctl.tui` 本体は端末を知らず、輸送層も `layerctl.core.detect()` に閉じている。
 `generic.py` を雛形に固有値を埋めると `MATCH_MODEL` / `MATCH_PLATFORM` の一致で自動選択され、外れれば `generic` に落ちる。
-手順と欄の意味は [docs/porting.md](docs/porting.md)。
+手順と欄の意味は [docs/porting.md](https://github.com/tittiesmyluv/layerctl/blob/main/docs/porting.md)。
 
 ~~~
 cp src/layerctl/profiles/generic.py src/layerctl/profiles/pixel9.py
