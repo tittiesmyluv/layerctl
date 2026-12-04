@@ -3,6 +3,7 @@
 [English](README.en.md) | 日本語
 
 ![ci](https://github.com/tittiesmyluv/layerctl/actions/workflows/ci.yml/badge.svg)
+[![PyPI](https://img.shields.io/pypi/v/layerctl)](https://pypi.org/project/layerctl/)
 
 **layerctl** は、非 root の Android 端末の全パッケージを 7 つの待機層に分類し、
 意志(`layers.tsv`)と観測(`layers.observed.tsv`)の**差分だけ**を適用する CLI だ。
@@ -130,6 +131,23 @@ flowchart LR
 「Android のアプリ層を宣言的に管理する」道具として使え。
 
 ## 使い方
+
+~~~sh
+pipx install layerctl
+layerctl profile     # 使用中のプロファイルと能力検出を表示
+layerctl snapshot    # 現状を走査して layers.observed.tsv に記録（layers.tsv は不変）
+layerctl seed        # 観測を layers.tsv（意志）へ昇格
+layerctl diff        # 意志と観測のズレだけ表示
+layerctl plan        # 差分コマンドだけ抽出。実行しない
+layerctl apply       # 差分を適用。層コマンドのみ / kill-all 後の2段で計測
+layerctl verify      # 適用結果を read-back 検証。永続の失敗と揮発の書き戻しを分ける
+layerctl reapply     # 全件を再主張（OTA 後の復旧用）
+layerctl import f    # 外部の debloat リストを取り込む（UAD JSON / TSV / プレーン）
+~~~
+
+ライブダッシュボードは `layerctl-stat`。TUI は下の「ソースから」のチェックアウトで `./layers`。
+
+### ソースから（開発者向け）
 
 ~~~
 git clone https://github.com/tittiesmyluv/layerctl && cd layerctl

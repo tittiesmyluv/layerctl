@@ -3,6 +3,7 @@
 # layerctl
 
 ![ci](https://github.com/tittiesmyluv/layerctl/actions/workflows/ci.yml/badge.svg)
+[![PyPI](https://img.shields.io/pypi/v/layerctl)](https://pypi.org/project/layerctl/)
 
 **layerctl** classifies every package on a non-root Android device into seven standby
 layers, and applies only the difference between the will (`layers.tsv`) and the observed
@@ -118,6 +119,22 @@ read it before touching transports.
 Needs Android 11+, `python3` (standard library only, zero dependencies), and one
 transport: `rish` (Shizuku) on-device, `adb` from USB, or `su` (pin a device with
 `ANDROID_SERIAL` when several are attached).
+
+~~~sh
+pipx install layerctl
+layerctl profile     # show active profile and detected capabilities
+layerctl snapshot    # scan current state into layers.observed.tsv (layers.tsv untouched)
+layerctl seed        # promote observations into layers.tsv (the will)
+layerctl diff        # show only will-vs-observation drift
+layerctl plan        # extract differential commands without running them
+layerctl apply       # apply the difference; layer stage / kill-all stage measured apart
+layerctl verify      # read-back verification of what was applied
+layerctl reapply     # restate everything (post-OTA recovery)
+~~~
+
+Live dashboard: `layerctl-stat`. The TUI lives in the source checkout (`./layers`) below.
+
+### From source (developers)
 
 ~~~
 git clone https://github.com/tittiesmyluv/layerctl && cd layerctl
