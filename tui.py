@@ -619,6 +619,27 @@ def _ui(std, recs, orig):
                 (m2.get("avail_kb", 0) - m1.get("avail_kb", 0)) / 1024.0)
             save(recs)
 
+def diff_counts(ch):
+    """(未インストール, 意志不在, 実残差) を数える。
+
+    右列(now)が "-" は未インストール、左列(will)が "-" は意志不在。
+    分類は (pkg, 層, 層) の完全一致のみ。前方一致では寄せない。
+    """
+    gone = sum(1 for _p, _a, b in ch if b == "-")
+    extra = sum(1 for _p, a, b in ch if a == "-" and b != "-")
+    resid = len(ch) - gone - extra
+    return gone, extra, resid
+
+
+def diff_view(ch, show_all=False, residual_only=False):
+    """表示する行を選ぶ。集計(diff_counts)は常に ch 全体に対して行う。"""
+    if residual_only:
+        return [c for c in ch if c[1] != "-" and c[2] != "-"]
+    if not show_all:
+        return [c for c in ch if c[2] != "-"]
+    return list(ch)
+
+
 def main():
     if "--help" in sys.argv or "-h" in sys.argv:
         print(
@@ -696,13 +717,15 @@ def main():
         will = {r[1]: r[0] for r in recs}
         ch = [(p, will.get(p, "-"), now.get(p, "-"))
               for p in sorted(set(will) | set(now)) if will.get(p) != now.get(p)]
-        gone = [c for c in ch if c[2] == "-"]
-        if "--all" not in sys.argv:
-            ch = [c for c in ch if c[2] != "-"]
-        print("diff: %d" % len(ch))
-        if gone:
-            print("  未インストール（意志にのみ存在、--all で表示）: %d" % len(gone))
-        for p, a, b in ch:
+        gone_n, extra_n, resid_n = diff_counts(ch)
+        shown = diff_view(ch,
+                          show_all="--all" in sys.argv,
+                          residual_only="--residual" in sys.argv)
+        print("diff: %d (未インストール %d / 意志不在 %d / 実残差 %d)"
+              % (len(ch), gone_n, extra_n, resid_n))
+        if gone_n and "--residual" not in sys.argv:
+            print("  未インストール（意志にのみ存在、--all で表示）: %d" % gone_n)
+        for p, a, b in shown:
             print("  %-3s -> %-3s  %s" % (a, b, p))
         return
     if "--plan" in sys.argv or "--reapply" in sys.argv or "--apply" in sys.argv:
