@@ -178,6 +178,15 @@ class PlanJson(unittest.TestCase):
         self.assertEqual(j["commands"], [])
         self.assertEqual(j["counts"]["commands"], 0)
 
+    # ★ 穴: --json 経路が installed フィルタを素通りする (2026-12-04 実測 24 vs 223)
+    def test_json_respects_installed_filter(self):
+        recs = [["C1", "com.a", "disable", 3, ""],
+                ["0", "com.gone", "protect", 3, ""]]
+        j = tui.plan_json(recs, (set(), set(), {}, set()),
+                          installed={"com.a"})
+        self.assertEqual(j["commands"], ["pm disable-user --user 0 com.a"])
+        self.assertEqual(j["counts"]["commands"], 1)
+
 
 class NameRules(unittest.TestCase):
     """profiles/base.py の名前規則。未知機の seed を実用にするための床。"""

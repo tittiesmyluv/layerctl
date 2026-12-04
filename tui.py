@@ -245,9 +245,9 @@ def plan_lines(recs, st, installed=None):
     return out
 
 
-def plan_json(recs, st, profile="", transport=""):
+def plan_json(recs, st, profile="", transport="", installed=None):
     """差分を JSON で返す。他ツールから食える形にするための入口。"""
-    lines = plan_lines(recs, st)
+    lines = plan_lines(recs, st, installed)
     c = collections.Counter(x.split()[0] for x in lines)
     return {
         "schema": 1,
@@ -703,7 +703,8 @@ def main():
         lines = plan_lines(recs, st, set(pkgs))
         if "--json" in sys.argv:
             print(json.dumps(plan_json(recs, st, PROFILE.NAME,
-                                       getattr(_T, "name", "") or ""),
+                                       getattr(_T, "name", "") or "",
+                                       installed=set(pkgs)),
                              ensure_ascii=False, indent=2))
         else:
             print("planned: %d commands (recs=%d)" % (len(lines), len(recs)))
