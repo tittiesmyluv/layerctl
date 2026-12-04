@@ -1,0 +1,50 @@
+# layerctl — 作業規約
+
+## 応答
+- 常に日本語。コード・コマンド・識別子・パスは原文のまま。
+- 結論を先に。前置きと要約の重複を書かない。
+- 未確認のことを断定しない。「未確認」と明記する。
+
+## 読む順
+AGENTS.md → HANDOFF.md → 対象コード。adb / rish を触る前は docs/transport.md。
+
+## 環境（固定・変更しない）
+- 実機は adb。ANDROID_SERIAL 設定済み、VENICE_TRANSPORT=adb。
+- python は /opt/local/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14
+- テストは `python3 -m unittest discover -s tests -v`。赤を先に出し、緑を後から足さない。
+
+## 不変条件
+- layers.tsv = 意志 / layers.observed.tsv = 観測。
+- snapshot は観測だけ書く。意志を書き換えるのは seed だけ。
+- 段階適用の途中で snapshot を撃たない。
+
+## apply
+- **勝手に撃たない。** plan を全文出して止まる。
+- 承認が出たら --no-kill を既定にする。
+- 実行前に layers.observed.tsv を docs/rescue/ へ退避する。
+
+## 触らない
+- D 層（root 必須・表示専用）
+- com.google.android.gms / com.android.phone / com.android.systemui / com.samsung.android.wallpaper.live
+- profiles/*.py の QUIRKS を根拠なく緩めない
+- layers.tsv のタブ区切り（.editorconfig 準拠）
+
+## 作業場所
+- スクラッチは out/。リポジトリ直下に *.txt を作らない。
+- 一時は /tmp、恒久退避は docs/rescue/。
+- 新しい生成物は .gitignore 済みか確認してから作る。
+
+## シェル
+- 複数行は `python3 - <<'PY'` のヒアドキュメント。echo 連結で組まない。
+- 失敗したら traceback の原因行を読む。同型の再試行を繰り返さない。
+- `re.search(...).group()` を素で使わない。None を必ず見る。
+- adb は ANDROID_SERIAL 前提。複数機では -s を明示。
+
+## コミット
+- 1コミット1関心。fix / feat / test を混ぜない。
+- 承認前にコミットしない。提示は git status → git diff の順。
+
+<!-- TODO(RAG/SKILLS): 仮置き节は意図的に省いた。
+     他ワークスペースの .clinerules を受取り、索引の場所 / 引き方 /
+     skills ディレクトリ名 / 参照優先順位をそちらの書式で追記すること。
+     書式混在を避けるため、受取まで空欄にしておく。 -->
