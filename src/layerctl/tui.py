@@ -698,8 +698,7 @@ def _build_parser():
     parents= で渡す (argparse はグローバルオプションをサブコマンド後に
     取れないため)。後勝ちで解決される。--json は現行の到達範囲を保存する
     (JSON 生成は plan 共有ブロック内の1箇所のみ。plan/apply/reapply の
-    3cmd が今日も同じ出力を作る)。現行 usage 文言 (tui.py 表記) は St1c
-    まで据え置き — plan 出力のバイト一致を優先。
+    3cmd が今日も同じ出力を作る)。usage 文言は St1c で ./layers 表記に改修済み。
     """
     common = argparse.ArgumentParser(add_help=False)
     # default は SUPPRESS: 子パーサの default=None がサブコマンド前に
@@ -879,7 +878,7 @@ def main(argv=None):
         return
     recs = load()
     if recs is None:
-        print("run: python3 %s --snapshot" % os.path.basename(__file__))
+        print("run: ./layers snapshot")
         return
     orig = {p: L for L, p, a, r, imp in recs}
     ui(recs, orig)

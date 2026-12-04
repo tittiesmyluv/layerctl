@@ -89,7 +89,7 @@ Every individual operation exists elsewhere; the mapping is in
 | Will and observation kept apart | — | `layers.observed.tsv` |
 | Applying only the difference | — | `plan` / `apply` |
 | Effect reported as measurements | — | two-stage `apply` |
-| Device-specific data chased out of code | — | `profiles/` + `QUIRKS` |
+| Device-specific data chased out of code | — | `layerctl.profiles/` + `QUIRKS` |
 | Transports treated as equivalent | one hard-coded path | rish / adb / su |
 
 Off-the-shelf parts, new assembly. Architecture diagram and TUI key bindings are in the
@@ -133,9 +133,9 @@ git clone https://github.com/tittiesmyluv/layerctl && cd layerctl
 ~~~
 
 Machine-readable plan: `./layers plan --json`. Sweep-free run: `./layers apply --no-kill`.
-External debloat lists: `./layers import f [--as C1 | --dry]`. Live dashboard: `python3 stat.py`.
+External debloat lists: `./layers import f [--as C1 | --dry]`. Live dashboard: `layerctl-stat`.
 
-Porting to another device means filling one file under `profiles/`; procedure and field
+Porting to another device means filling one file under `src/layerctl/profiles/`; procedure and field
 meanings are in [docs/porting.md](docs/porting.md).
 
 ## License

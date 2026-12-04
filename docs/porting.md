@@ -1,11 +1,11 @@
 # プロファイルの移植
 
-端末固有データは `profiles/` の1ファイルに閉じる。本体（`tui.py` / `core.py`）は端末を知らない。
+端末固有データは `src/layerctl/profiles/` の1ファイルに閉じる。本体（`layerctl.tui` / `layerctl.core`）は端末を知らない。
 
 ## 手順
 
 ~~~
-cp profiles/generic.py profiles/pixel9.py
+cp src/layerctl/profiles/generic.py src/layerctl/profiles/pixel9.py
 ~~~
 
 `generic.py` を雛形に次の欄を埋める:
@@ -24,7 +24,7 @@ cp profiles/generic.py profiles/pixel9.py
 
 D_HARD / L0_HARD の既定値は `generic.py` を参照（`android` / `systemui` と phone / messaging / gms）。
 QUIRKS は実機で踏んだものだけを足す。根拠なく緩めない。
-`NAME_RULES` を書くと `profiles/base.py` の規則より優先される。未知機向けの受け皿では空のまま base に任せるのが既定。
+`NAME_RULES` を書くと `src/layerctl/profiles/base.py` の規則より優先される。未知機向けの受け皿では空のまま base に任せるのが既定。
 
 ## 照合と輸送層
 

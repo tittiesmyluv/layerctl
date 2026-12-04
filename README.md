@@ -54,10 +54,10 @@ D 層は root が要るので、非 root では表示だけになる。
 ~~~mermaid
 flowchart LR
   subgraph host["ホスト: Termux / macOS / Linux"]
-    TUI["tui.py<br/>層スイッチボード"]
-    STAT["stat.py<br/>ライブダッシュボード"]
-    CORE["core.py<br/>detect / snapshot / rates"]
-    PROF["profiles/<br/>端末固有データ + QUIRKS"]
+    TUI["layerctl.tui<br/>層スイッチボード"]
+    STAT["layerctl.stat<br/>ライブダッシュボード"]
+    CORE["layerctl.core<br/>detect / snapshot / rates"]
+    PROF["layerctl.profiles/<br/>端末固有データ + QUIRKS"]
   end
   subgraph dev["Android 端末 (非root)"]
     RISH["rish (Shizuku)"]
@@ -78,7 +78,7 @@ flowchart LR
 ~~~
 
 本体は端末を知らない。輸送層とプロファイルの両方が差し替え可能で、
-`tui.py` と `stat.py` は `core` の口だけを見る。
+`layerctl.tui` と `layerctl.stat` は `layerctl.core` の口だけを見る。
 
 ## 必要環境
 
@@ -123,7 +123,7 @@ flowchart LR
 | 意志と観測を分離する | — | `layers.observed.tsv` |
 | 差分だけを適用する | — | `plan` / `apply` |
 | 適用の効果を実測で報告する | — | `apply` の2段計測 |
-| 端末固有データをコードから追い出す | — | `profiles/` + `QUIRKS` |
+| 端末固有データをコードから追い出す | — | `layerctl.profiles/` + `QUIRKS` |
 | 輸送層を等価に抽象する | どれか1経路に固定 | rish / adb / su |
 
 要するに **部品は既製品、組み立て方が新しい。** Greenify の代替ではなく
@@ -159,8 +159,8 @@ git clone https://github.com/tittiesmyluv/layerctl && cd layerctl
 ライブダッシュボード:
 
 ~~~
-python3 stat.py          # curses。メモリ / swap / CPU / RX / TX をスパークライン表示
-python3 stat.py --dump   # 1フレームを素テキストで（CI / 検品用）
+layerctl-stat          # curses。メモリ / swap / CPU / RX / TX をスパークライン表示
+layerctl-stat --dump   # 1フレームを素テキストで（CI / 検品用）
 ~~~
 
 TUI の操作:
@@ -200,12 +200,12 @@ TUI の操作:
 
 ## 移植
 
-端末固有データは **`profiles/` の1ファイルだけ**。`tui.py` 本体は端末を知らず、輸送層も `core.detect()` に閉じている。
+端末固有データは **`src/layerctl/profiles/` の1ファイルだけ**。`layerctl.tui` 本体は端末を知らず、輸送層も `layerctl.core.detect()` に閉じている。
 `generic.py` を雛形に固有値を埋めると `MATCH_MODEL` / `MATCH_PLATFORM` の一致で自動選択され、外れれば `generic` に落ちる。
 手順と欄の意味は [docs/porting.md](docs/porting.md)。
 
 ~~~
-cp profiles/generic.py profiles/pixel9.py
+cp src/layerctl/profiles/generic.py src/layerctl/profiles/pixel9.py
 ~~~
 
 ## License

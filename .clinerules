@@ -26,7 +26,7 @@ AGENTS.md → HANDOFF.md → 対象コード。adb / rish を触る前は docs/t
 ## 触らない
 - D 層（root 必須・表示専用）
 - com.google.android.gms / com.android.phone / com.android.systemui / com.samsung.android.wallpaper.live
-- profiles/*.py の QUIRKS を根拠なく緩めない
+- src/layerctl/profiles/*.py の QUIRKS を根拠なく緩めない
 - layers.tsv のタブ区切り（.editorconfig 準拠）
 
 ## 作業場所
