@@ -264,6 +264,7 @@ cp profiles/generic.py profiles/pixel9.py
 | `adb shell` が `\r\n` を混ぜる | PTY 経由 | `adb exec-out` + `\r` 除去 |
 | `dumpsys euicc` が無い | 正は `dumpsys econtroller` | QUIRKS に記録 |
 | `/proc/swaps` が Permission denied | `dumpsys meminfo` の ZRAM 行で代用 | — |
+| `pm enable` が `Shell cannot change component state for null to 1` で失敗 | 対象が `enabled=4`(DISABLED_UNTIL_USED)。shell の遷移許可集合は `{0,1,3}` のみ（AOSP PackageManagerService.java L3946–3964） | `monkey -p <pkg> -c android.intent.category.LAUNCHER 1` で `4→0` に落としてから `pm enable` |
 
 ## 既知の限界
 
