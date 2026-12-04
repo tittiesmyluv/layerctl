@@ -627,22 +627,30 @@ def _ui(std, recs, orig):
                 (m2.get("avail_kb", 0) - m1.get("avail_kb", 0)) / 1024.0)
             save(recs)
 
-def diff_counts(ch):
-    """(未インストール, 意志不在, 実残差) を数える。
+def diff_counts(ch, waived=frozenset()):
+    """(未インストール, 意志不在, 諦め済み, 実残差) を数える。
 
     右列(now)が "-" は未インストール、左列(will)が "-" は意志不在。
+    両列が存在し waived(no_bucket_hold 等の包含集合)に載る個体は諦め済み:
+    engine が意図的に戦わない相手なので実残差から除く。
     分類は (pkg, 層, 層) の完全一致のみ。前方一致では寄せない。
     """
     gone = sum(1 for _p, _a, b in ch if b == "-")
     extra = sum(1 for _p, a, b in ch if a == "-" and b != "-")
-    resid = len(ch) - gone - extra
-    return gone, extra, resid
+    rest = [c for c in ch if c[1] != "-" and c[2] != "-"]
+    waived_n = sum(1 for c in rest if c[0] in waived)
+    return gone, extra, waived_n, len(rest) - waived_n
 
 
-def diff_view(ch, show_all=False, residual_only=False):
-    """表示する行を選ぶ。集計(diff_counts)は常に ch 全体に対して行う。"""
+def diff_view(ch, show_all=False, residual_only=False, waived=frozenset()):
+    """表示する行を選ぶ。集計(diff_counts)は常に ch 全体に対して行う。
+
+    --residual は engine が戦うべき実残差だけ。諦め済みは通常表示 / --all
+    ではそのまま出す（視認はできる、数えない）。
+    """
     if residual_only:
-        return [c for c in ch if c[1] != "-" and c[2] != "-"]
+        return [c for c in ch if c[1] != "-" and c[2] != "-"
+                and c[0] not in waived]
     if not show_all:
         return [c for c in ch if c[2] != "-"]
     return list(ch)
@@ -725,12 +733,14 @@ def main():
         will = {r[1]: r[0] for r in recs}
         ch = [(p, will.get(p, "-"), now.get(p, "-"))
               for p in sorted(set(will) | set(now)) if will.get(p) != now.get(p)]
-        gone_n, extra_n, resid_n = diff_counts(ch)
+        gone_n, extra_n, waived_n, resid_n = diff_counts(
+            ch, _quirks_list("no_bucket_hold"))
         shown = diff_view(ch,
                           show_all="--all" in sys.argv,
-                          residual_only="--residual" in sys.argv)
-        print("diff: %d (未インストール %d / 意志不在 %d / 実残差 %d)"
-              % (len(ch), gone_n, extra_n, resid_n))
+                          residual_only="--residual" in sys.argv,
+                          waived=_quirks_list("no_bucket_hold"))
+        print("diff: %d (未インストール %d / 意志不在 %d / 諦め済み %d / 実残差 %d)"
+              % (len(ch), gone_n, extra_n, waived_n, resid_n))
         if gone_n and "--residual" not in sys.argv:
             print("  未インストール（意志にのみ存在、--all で表示）: %d" % gone_n)
         for p, a, b in shown:
