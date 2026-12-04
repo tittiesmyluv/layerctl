@@ -143,20 +143,30 @@ def dump(t):
         print("zram stored %dMB -> %dMB ratio %.2f:1 RAM cost %dMB"
               % (o / 1048576, c / 1048576, (o / c if c else 0), m / 1048576))
 
-def main():
+def main(argv=None):
+    """entry point (layerctl-stat)。argv は sys.argv[1:] と同型。
+
+    --dump は1フレーム出して 0 / transport 無しは 1 を返す。
+    TUI (無引数) は従来どおり curses へ渡す。
+    """
+    if argv is None:
+        argv = sys.argv[1:]
     t = core.detect()
+    if "--dump" in argv:
+        if t is None:
+            print("no transport")
+            return 1
+        dump(t)
+        return 0
     if t is None:
-        print("no transport"); return
+        print("no transport")
+        return 0
     if not sys.stdout.isatty() and os.path.exists("/dev/tty"):
         fd = os.open("/dev/tty", os.O_RDWR)
         os.dup2(fd, 0); os.dup2(fd, 1); os.dup2(fd, 2)
     curses.wrapper(loop, t, 3.0)
+    return 0
+
 
 if __name__ == "__main__":
-    if "--dump" in sys.argv:
-        _t = core.detect()
-        if _t is None:
-            print("no transport"); raise SystemExit(1)
-        dump(_t)
-    else:
-        main()
+    raise SystemExit(main())
