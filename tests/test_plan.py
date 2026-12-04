@@ -4,7 +4,9 @@
 一番バグが出るこの2関数が無検証だった。
 """
 import os
+import shutil
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -125,9 +127,15 @@ class ApplyMeasure(unittest.TestCase):
         tui.rish = lambda cmd, timeout=300: (self.calls.append(cmd), "")[1]
         tui.metrics = lambda: self.seq.pop(0)
         tui.time.sleep = lambda s: None
+        # STATE は _setup() が決める。単体では tmp に向けて実 fs を触らせない
+        self._state = tui.STATE
+        tmp = tempfile.mkdtemp(prefix="lc-plan-")
+        tui.STATE = os.path.join(tmp, "out", "last-kill")
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
 
     def tearDown(self):
         tui.rish, tui.metrics, tui.time.sleep = self._rish, self._metrics, self._sleep
+        tui.STATE = self._state
 
     def test_two_phase_separates_kill_from_commands(self):
         self.seq = [{"avail_kb": 1000}, {"avail_kb": 1000}, {"avail_kb": 1300}]
@@ -263,9 +271,15 @@ class SampleKill(unittest.TestCase):
         tui.rish = lambda cmd, timeout=300: (self.calls.append(cmd), "")[1]
         tui.metrics = lambda: self.seq.pop(0)
         tui.time.sleep = lambda s: None
+        # STATE は _setup() が決める。単体では tmp に向けて実 fs を触らせない
+        self._state = tui.STATE
+        tmp = tempfile.mkdtemp(prefix="lc-plan-")
+        tui.STATE = os.path.join(tmp, "out", "last-kill")
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
 
     def tearDown(self):
         tui.rish, tui.metrics, tui.time.sleep = self._rish, self._metrics, self._sleep
+        tui.STATE = self._state
 
     def test_samples_n_times(self):
         self.seq = [{"avail_kb": 0}, {"avail_kb": 1024},

@@ -10,10 +10,16 @@ import sys
 import time
 
 HOME = os.path.expanduser("~")
-DIR = os.path.dirname(os.path.abspath(__file__))
 RISH = os.path.join(HOME, "rish")
-TSV = os.path.join(DIR, "layers.tsv")
-OBS = os.path.join(DIR, "layers.observed.tsv")
+
+# 所在は main() 内で paths.state_dir() を1回通して決める。
+# シム (layers) は cd 前に LAYERCTL_ORIG_CWD を export し、paths.py は
+# それを cwd 規則と相対パス解決の基準に使う (直接実行時は未設定)。
+TSV = None    # layers.tsv          (意志 — seed だけが書く)
+OBS = None    # layers.observed.tsv (観測 — snapshot だけが書く)
+SDIR = None   # 解決済み state dir (--profile と plan --json が参照)
+PLAN_TXT = None
+STATE = None  # last-kill の時刻記録
 
 LAYERS = ["0", "A", "B1", "B2", "C1", "C2", "D"]
 TITLE = {"0": "UNTOUCHABLE", "A": "DAILY", "B1": "THROTTLED", "B2": "FREQUENT",
@@ -37,20 +43,41 @@ def rish(cmd, timeout=300):
     except Exception:  # noqa: BLE001
         return ""
 
-sys.path.insert(0, DIR)
 import core
 
-_T = core.detect(os.environ.get("VENICE_TRANSPORT"))
 import importers
 from profiles import base as pbase
 from profiles import load_profile
+import paths
 
-PROFILE = load_profile(rish("getprop ro.product.model").strip(),
-                       rish("getprop ro.board.platform").strip())
+# import 時には端末に触れない: profile は常に generic で初期化しておき、
+# 実機の当たり付け (getprop) は _setup() でのみ差し替える。--help は通らない
+PROFILE = load_profile("", "")
 D_HARD = PROFILE.D_HARD
 C2_HARD = PROFILE.C2_HARD
 L0_HARD = PROFILE.L0_HARD
 IMPACT = PROFILE.IMPACT
+
+
+def _setup(state_flag=None):
+    """起動処理: transport 探知 → profile 決定 → state_dir 解決の順。"""
+    global _T, PROFILE, D_HARD, C2_HARD, L0_HARD, IMPACT
+    global TSV, OBS, SDIR, PLAN_TXT, STATE
+    _T = core.detect(os.environ.get("VENICE_TRANSPORT"))
+    PROFILE = load_profile(rish("getprop ro.product.model").strip(),
+                           rish("getprop ro.board.platform").strip())
+    D_HARD = PROFILE.D_HARD
+    C2_HARD = PROFILE.C2_HARD
+    L0_HARD = PROFILE.L0_HARD
+    IMPACT = PROFILE.IMPACT
+    scope = PROFILE.__name__.rsplit(".", 1)[-1]
+    SDIR = str(paths.state_dir(flag=state_flag, env=os.environ,
+                               cwd=os.getcwd(), scope=scope))
+    TSV = os.path.join(SDIR, "layers.tsv")
+    OBS = os.path.join(SDIR, "layers.observed.tsv")
+    PLAN_TXT = os.path.join(SDIR, "plan.txt")
+    STATE = os.path.join(SDIR, "out", "last-kill")
+    return SDIR
 
 # bucket 値: 10=ACTIVE 20=WORKING_SET 30=FREQUENT 40=RARE 45=RESTRICTED 50=NEVER
 BUCKET_RESTRICTIVE = ("30", "40", "45", "50")
@@ -266,7 +293,7 @@ def plan_lines(recs, st, installed=None):
     return out
 
 
-def plan_json(recs, st, profile="", transport="", installed=None):
+def plan_json(recs, st, profile="", transport="", installed=None, state_dir=""):
     """差分を JSON で返す。他ツールから食える形にするための入口。"""
     lines = plan_lines(recs, st, installed)
     c = collections.Counter(x.split()[0] for x in lines)
@@ -274,6 +301,7 @@ def plan_json(recs, st, profile="", transport="", installed=None):
         "schema": 1,
         "profile": profile,
         "transport": transport,
+        "state_dir": state_dir,
         "counts": {"recs": len(recs), "commands": len(lines)},
         "by_command": dict(c.most_common()),
         "commands": lines,
@@ -311,9 +339,6 @@ def show_delta(b, a):
           % ((a.get("swapfree_kb", 0) - b.get("swapfree_kb", 0)) / 1024.0))
     print("  procs         %+8d" % (a.get("procs", 0) - b.get("procs", 0)))
     print("  load1         %+8.2f" % (a.get("load", 0.0) - b.get("load", 0.0)))
-
-
-STATE = os.path.join(DIR, "out", "last-kill")
 
 
 def mark_kill():
@@ -671,10 +696,17 @@ def main():
     if "--help" in sys.argv or "-h" in sys.argv:
         print(
             "usage: tui.py [--profile|--snapshot|--seed|--diff|--plan|--apply|--reapply"
-            "|--verify] [--all] [--no-kill] [--json] [--repeat N]"
+            "|--verify] [--all] [--no-kill] [--json] [--repeat N] [--state DIR]"
             " | import <file> [--as LAYER] [--dry]"
         )
         return
+    state_flag = None
+    if "--state" in sys.argv:
+        i = sys.argv.index("--state")
+        if i + 1 >= len(sys.argv):
+            print("--state needs a directory"); return
+        state_flag = sys.argv[i + 1]
+    _setup(state_flag)
     if "--import" in sys.argv:
         try:
             path = sys.argv[sys.argv.index("--import") + 1]
@@ -711,6 +743,7 @@ def main():
         from profiles import names
         print("active profile : %s" % PROFILE.NAME)
         print("desc           : %s" % PROFILE.DESC)
+        print("state dir      : %s" % SDIR)
         print("available      : %s" % ", ".join(names()))
         print("quirks:")
         for k, v in sorted(PROFILE.QUIRKS.items()):
@@ -767,17 +800,17 @@ def main():
         if "--json" in sys.argv:
             print(json.dumps(plan_json(recs, st, PROFILE.NAME,
                                        getattr(_T, "name", "") or "",
-                                       installed=set(pkgs)),
+                                       installed=set(pkgs), state_dir=SDIR),
                              ensure_ascii=False, indent=2))
         else:
             print("planned: %d commands (recs=%d)" % (len(lines), len(recs)))
             c = collections.Counter(x.split()[0] for x in lines)
             for k, v in c.most_common():
                 print("  %-10s %d" % (k, v))
-        with open(os.path.join(DIR, "plan.txt"), "w") as fh:
+        with open(PLAN_TXT, "w") as fh:
             fh.write("\n".join(lines) + "\n")
         if "--json" not in sys.argv:
-            print("plan -> " + os.path.join(DIR, "plan.txt"))
+            print("plan -> " + PLAN_TXT)
         if "--plan" in sys.argv:
             return
         if "--repeat" in sys.argv:

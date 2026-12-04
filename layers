@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 # 引数は全部 tui.py に流す。$1 だけ渡すと --repeat 7 のような後続が落ちる。
+# 自分の置き場へ cd する前に呼び出し元 cwd を保存する。paths.state_dir() は
+# この値を cwd 規則 (規則3) と相対 --state / LAYERCTL_HOME の解決基準に使う。
+# 直接 python3 tui.py したときは未設定なので、従来どおりプロセス cwd に落ちる。
+export LAYERCTL_ORIG_CWD="$PWD"
 cd "$(dirname "$0")" || exit 1
 case "$1" in
   snapshot|seed|diff|plan|apply|reapply|profile|import|verify)
