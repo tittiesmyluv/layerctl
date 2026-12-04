@@ -375,9 +375,10 @@ B1	io.github.a13e300.ksuwebui	restrict	1
 B1	io.github.a13e300.tricky_store	restrict	1	
 B1	io.github.vvb2060.keyattestation	restrict	1	
 A	jp.co.jorudan.nrkj	none	1	
-A	jp.co.rakuten.mobile.rcs	none	1	
+0	jp.co.rakuten.mobile.rcs	protect	3	Rakuten Link。着信。層0必須
 B1	jp.kanmu.vandle.android	restrict	1	
 B2	jp.mixi.minimo	frequent	1	
+0	jp.naver.line.android	protect	3	LINE。通知が生命線
 B2	jp.unext.mediaplayer	frequent	1	
 B1	me.zhanghai.android.files	restrict	1	
 0	moe.shizuku.privileged.api	protect	3	
