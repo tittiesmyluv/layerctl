@@ -320,6 +320,56 @@ class Baseline(unittest.TestCase):
             tui.STATE = saved
 
 
+class LeaveC1NeedsEnable(unittest.TestCase):
+    """意志が C1 以外で観測が C1 (disabled) のとき、pm enable が要る。
+
+    plan_lines には enable を発射する経路が無く、whitelist / appops / bucket
+    だけ撃たれて無効化が放置される (2026-12-04 SC-53F 実測:
+    stk / dynsystem / contacts / rkpdapp が全部これ)。
+    """
+
+    def plan(self, layer, pkg, st):
+        return tui.plan_lines([[layer, pkg, "x", 1, ""]], st)
+
+    def test_l0_enables_first(self):
+        st = ({"com.a"}, set(), {}, set())
+        out = self.plan("0", "com.a", st)
+        self.assertEqual(out, ["pm enable --user 0 com.a",
+                               "dumpsys deviceidle whitelist +com.a"])
+
+    def test_a_enables_before_appops(self):
+        st = ({"com.a"}, set(), {"com.a": "45"}, {"com.a"})
+        out = self.plan("A", "com.a", st)
+        self.assertEqual(out[0], "pm enable --user 0 com.a")
+
+    def test_b2_enables(self):
+        st = ({"com.a"}, set(), {"com.a": "30"}, {"com.a"})
+        out = self.plan("B2", "com.a", st)
+        self.assertIn("pm enable --user 0 com.a", out)
+
+    def test_c1_intent_c1_observed_never_enables(self):
+        # 意志 C1 × 観測 C1 は収束。enable/disable とも出ない
+        out = self.plan("C1", "com.a", ({"com.a"}, set(), {}, set()))
+        self.assertEqual(out, [])
+        self.assertNotIn("pm enable --user 0 com.a", out)
+
+    def test_c1_intent_enabled_observed_disables_without_enable(self):
+        # 意志 C1 × 観測有効。disable は出るが enable は絶対に出ない
+        out = self.plan("C1", "com.a", (set(), set(), {}, set()))
+        self.assertEqual(out, ["pm disable-user --user 0 com.a"])
+        self.assertNotIn("pm enable --user 0 com.a", out)
+
+    def test_d_never_touches(self):
+        st = ({"com.a"}, set(), {}, set())
+        self.assertEqual(self.plan("D", "com.a", st), [])
+
+    def test_no_duplicate_enable_when_converged(self):
+        # 観測が有効なら enable は出ない
+        st = (set(), set(), {}, set())
+        out = self.plan("B1", "com.a", st)
+        self.assertNotIn("pm enable --user 0 com.a", out)
+
+
 class PlanInstalledFilter(unittest.TestCase):
     """意志は端末固有。他機種の意志を使うと未インストール分が永久に差分に残る。"""
 

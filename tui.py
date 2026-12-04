@@ -215,6 +215,12 @@ def plan_lines(recs, st, installed=None):
     for L, p, _a, _r, _imp in recs:
         if installed is not None and p not in installed:
             continue
+        if L == "D":
+            continue
+        # 意志が C1 以外で観測が無効のときは、他のコマンドの前に有効化する。
+        # enable なしで whitelist / bucket を撃っても無効のまま残る
+        if L != "C1" and p in dis:
+            out.append("pm enable --user 0 " + p)
         if L == "C1":
             if p not in dis:
                 out.append("pm disable-user --user 0 " + p)
